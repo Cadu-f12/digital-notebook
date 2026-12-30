@@ -2,6 +2,154 @@ rules_version = '2';
 
 service cloud.firestore {
   match /databases/{database}/documents {
+
+    // AUTHORIZATION
+
+    function authorizationPath() {
+      return /databases/$(database)/documents/authorized_users/$(request.auth.uid);
+    }
+
+    function authorizationData() {
+      return get(authorizationPath()).data;
+    }
+
+    function isAuthorized() {
+      return request.auth != null
+        && exists(authorizationPath())
+        && authorizationData().enabled == true
+        && isActiveReference(
+          authorizationData().employeeRef,
+          'employees'
+        );
+    }
+
+    // REFERENCE VALIDATION
+
+    function isValidReference(ref, collectionName) {
+      return ref is path
+        && ref == /databases/$(database)/documents/$(collectionName)/$(ref[4])
+        && exists(ref);
+    }
+
+    function isActiveReference(ref, collectionName) {
+      return isValidReference(ref, collectionName)
+        && get(ref).data.active == true;
+    }
+
+    // SALE VALIDATION
+
+    function isValidSale(data) {
+      return data.keys().hasAll([
+          'employeeRef',
+          'paymentMethodRef',
+          'productName',
+          'quantity',
+          'grossAmount',
+          'soldAt',
+          'createdAt',
+          'updatedAt'
+        ])
+
+        && data.keys().hasOnly([
+          'employeeRef',
+          'paymentMethodRef',
+          'productName',
+          'quantity',
+          'grossAmount',
+          'soldAt',
+          'createdAt',
+          'updatedAt',
+          'notes'
+        ])
+
+        && isValidReference(data.employeeRef, 'employees')
+        && isValidReference(data.paymentMethodRef, 'payment_methods')
+
+        && data.productName is string
+        && data.productName.size() > 0
+
+        && data.quantity is int
+        && data.quantity > 0
+
+        && data.grossAmount is int
+        && data.grossAmount > 0
+
+        && data.soldAt is timestamp
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp
+
+        && data.get('notes', '') is string;
+    }
+
+    // AUTHORIZED USERS
+
+    match /authorized_users/{uid} {
+      allow get: if request.auth != null
+        && request.auth.uid == uid;
+
+      allow list, write: if false;
+    }
+
+    // EMPLOYEES
+
+    match /employees/{employeeId} {
+      allow read: if isAuthorized();
+      allow write: if false;
+    }
+
+    // PAYMENT METHODS
+
+    match /payment_methods/{methodId} {
+      allow read: if isAuthorized();
+      allow write: if false;
+    }
+
+    // SALES
+
+    match /sales/{saleId} {
+
+      allow read: if isAuthorized();
+
+      allow create: if isAuthorized()
+        && isValidSale(request.resource.data)
+
+        && request.resource.data.employeeRef
+          == authorizationData().employeeRef
+
+        && isActiveReference(
+          request.resource.data.paymentMethodRef,
+          'payment_methods'
+        )
+
+        && request.resource.data.createdAt == request.time
+        && request.resource.data.updatedAt == request.time;
+
+      allow update: if isAuthorized()
+        && isValidSale(request.resource.data)
+
+        && request.resource.data.employeeRef
+          == resource.data.employeeRef
+
+        && request.resource.data.createdAt
+          == resource.data.createdAt
+
+        && (
+          request.resource.data.paymentMethodRef
+            == resource.data.paymentMethodRef
+
+          || isActiveReference(
+            request.resource.data.paymentMethodRef,
+            'payment_methods'
+          )
+        )
+
+        && request.resource.data.updatedAt == request.time;
+
+      allow delete: if isAuthorized();
+    }
+
+    // DEFAULT DENY
+
     match /{document=**} {
       allow read, write: if false;
     }

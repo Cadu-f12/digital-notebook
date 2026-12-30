@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "41131080000",
+    "project_id": "digital-notebook-777",
+    "storage_bucket": "digital-notebook-777.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:41131080000:android:67cf8126f681a2ce86e2a5",
+        "android_client_info": {
+          "package_name": "com.example.digital_notebook"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyBQfncAiEHf6vJvGxkU9qG7Ms3Iidojyos"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

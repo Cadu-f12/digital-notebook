@@ -1,0 +1,16 @@
+# Testing and Validation
+
+Every new feature requires unit tests under `test/` (`/home/cel/Development/digital-notebook/digital_notebook/test`). Organize `*_test.dart` files by the component under test. Use fictional data and replaceable dependencies so unit tests can run without production authentication or remote services.
+
+## Coverage by layer
+
+- **Services** — test business rules with repository test doubles. Cover sales attribution, payment method validation, integer-cent arithmetic, rounding per payment method, and date boundaries in `America/Sao_Paulo` where relevant.
+- **Cubits** — verify relevant states such as success, empty, error, pending, and confirmed using service test doubles.
+- **Models and repositories** — verify data conversion, optional fields, provisional timestamps, and operations that route by document ID. Test Firestore queries and Security Rules with emulators when the change depends on Firestore behavior.
+- **Widgets and workflows** — supplement unit tests with widget or integration tests for UI behavior, navigation, edit actions, and Brazilian Portuguese messages.
+
+## Local runs and acceptance checks
+
+Run `flutter test` for the suite and `flutter analyze` for static analysis from the repository root. To run a single test file, pass its path to `flutter test`. For Firebase tests, use emulators or a test environment with fictional data.
+
+When changing authorization or synchronization, validate the applicable scenarios on Android devices or emulators. Cover first access, approval and revocation, queued sales surviving an offline restart, and synchronization without duplicates after reconnecting. When changing Firestore Security Rules, test allowed and denied operations. Verify that another authorized employee can edit a sale while its original attribution is preserved, and that writes are rejected after revocation. The MVP implementation notes contain the complete acceptance scenarios. [System requirements](https://drive.google.com/file/d/1UUzZc-88XfAJGxoEQb1I77hJd9B2rki6/view)

@@ -1,8 +1,27 @@
 {
-  "firestore": {
-    "database": "(default)",
-    "location": "southamerica-east1",
-    "rules": "firestore.rules",
-    "indexes": "firestore.indexes.json"
-  }
+    "firestore": {
+        "database":"(default)",
+        "location":"southamerica-east1",
+        "rules":"firestore.rules",
+        "indexes":"firestore.indexes.json"
+    },
+    "flutter": {
+        "platforms": {
+            "android": {
+                "default": {
+                    "projectId": "digital-notebook-777",
+                    "appId":"1:41131080000:android:67cf8126f681a2ce86e2a5",
+                    "fileOutput":"android/app/google-services.json"
+                }
+            },
+        "dart": {
+            "lib/firebase_options.dart": {
+                "projectId":"digital-notebook-777",
+                "configurations": {
+                    "android":"1:41131080000:android:67cf8126f681a2ce86e2a5"
+                    }
+                }
+            }
+        }
+    }
 }
