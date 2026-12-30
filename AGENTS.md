@@ -5,6 +5,7 @@ Caderno Digital replaces the handwritten sales ledger of a small Brazilian retai
 ## Working rules
 
 - Write all code and repository documentation in English, including file names, identifiers, comments, and test descriptions. All user-facing interface text must be in Brazilian Portuguese (`pt-BR`), including labels, validation messages, errors, status messages, and accessibility descriptions. Keep quoted interface text in Brazilian Portuguese when documenting it. Format dates and Brazilian real amounts for the Brazilian locale.
+- Place screens in `lib/views/screens/`, reusable widgets in `lib/views/widgets/`, Cubit state definitions in `lib/views/cubits/states/`, and Cubit classes in `lib/views/cubits/controllers/`.
 - Add unit tests for every new feature under `test/` (`/home/cel/Development/digital-notebook/digital_notebook/test`). Cover the affected rules and states. Supplement unit tests with widget or integration tests when behavior depends on the UI or Firebase. See the [testing guide](docs/testing.md).
 - Start every commit message with one of the prefixes below, followed by a space and a short description.
 

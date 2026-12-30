@@ -5,7 +5,7 @@ Every new feature requires unit tests under `test/` (`/home/cel/Development/digi
 ## Coverage by layer
 
 - **Services** — test business rules with repository test doubles. Cover sales attribution, payment method validation, integer-cent arithmetic, rounding per payment method, and date boundaries in `America/Sao_Paulo` where relevant.
-- **Cubits** — verify relevant states such as success, empty, error, pending, and confirmed using service test doubles.
+- **Cubits** — test the classes in `lib/views/cubits/controllers/` using service test doubles and assert the states they emit from `lib/views/cubits/states/`. For authentication, cover a first access awaiting authorization and access denied when the record has `enabled: false`.
 - **Models and repositories** — verify data conversion, optional fields, provisional timestamps, and operations that route by document ID. Test Firestore queries and Security Rules with emulators when the change depends on Firestore behavior.
 - **Widgets and workflows** — supplement unit tests with widget or integration tests for UI behavior, navigation, edit actions, and Brazilian Portuguese messages.
 

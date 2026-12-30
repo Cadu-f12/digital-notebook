@@ -24,12 +24,15 @@ The application digitizes this familiar workflow, making sales registration fast
 |---|---|
 | Flutter | Android application development |
 | Dart | Application programming language |
+| `flutter_bloc` | Cubit state management and Flutter widget integration |
 | Firebase | Cloud infrastructure (Spark plan) |
 | Cloud Firestore | Shared cloud data persistence |
 
-The MVP is intended for private use by a small store with three employees. It requires internet connectivity, does not implement an offline business database or employee-facing login, and does not require a custom backend. APK files will be distributed privately.
+The MVP is intended for private use by a small store with three employees. Initial authorization requires an internet connection and uses anonymous Firebase Authentication. After approval, employees can record sales offline and Firestore synchronizes them when the device reconnects. APK files will be distributed privately.
 
 ## Project Documentation
+
+The Flutter source lives in `lib/`. The `views/` directory contains screens, reusable widgets, and Cubits. State definitions live in `views/cubits/states/` and Cubit classes live in `views/cubits/controllers/`. See the [architecture guide](docs/architecture.md) for the full layout.
 
 The planning documents and approved interface prototypes are available in the private project folder:
 

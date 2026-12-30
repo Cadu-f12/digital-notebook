@@ -4,7 +4,7 @@ Caderno Digital is designed for Android phones in portrait orientation. Use Braz
 
 | Flow | Expected behavior |
 | --- | --- |
-| First access | Keep data and navigation gated until the session is authorized. Once a UID exists, show it in full with a copy control and **Verificar autorização**. Distinguish pending first access from **Autorização negada**. Open **Registros** directly after approval. |
+| Authentication | Keep data and navigation gated until the session is authorized. Show the full UID with a copy control and **Verificar autorização** both while awaiting first-access authorization and when access is denied. Show **Autorização negada** when the authorization record has `enabled: false`. Open **Registros** directly after approval. |
 | Sales ledger | Show a daily ledger with a column for each payment method. Dragging a header reorders columns locally. Dragging a sale can move it to an active payment method. Tapping an empty cell opens **Nova venda** with that method selected. Tapping an existing sale opens **Detalhes da venda**. |
 | Create and edit a sale | The bottom bar contains **Registros**, **Adicionar**, and **Relatórios**. **Adicionar** opens **Nova venda** with the linked employee shown in a read-only field. Editing reuses the form, preserves the original employee, and allows date corrections. |
 | Delete a sale | Show **Excluir venda?** with a sale summary. Only **Sim, excluir** initiates deletion. Selecting **Não**, using the close button, or dismissing the dialog preserves the sale. |

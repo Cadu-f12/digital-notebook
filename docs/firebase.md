@@ -22,6 +22,8 @@ Use the standard Firebase client configuration. Keep admin credentials, service 
 3. Keep the confirmed approval and employee association tied to the UID for offline use. Recheck on online launches and on reconnection. When the server confirms revocation or an invalid link, clear local approval and hide the ledger. A UID-bound record of prior approval distinguishes a deleted authorization from a pending first access. A network failure alone preserves the last known state.
 4. Firestore Security Rules enforce access and validate queued writes on reconnection. Each new sale must belong to the employee linked to the requesting account. Show an error for rejected writes and preserve the original sale attribution.
 
+A UID without an authorization document or prior approval is awaiting authorization on first access. A server-confirmed `enabled: false` means access is denied, including on first access. See the [interface guide](interface.md) for how the authentication screen displays each state.
+
 ## Persistence and concurrent edits
 
 - Use Firestore's persistent cache and write queue. Load employees and payment methods after initial online approval. If the confirmed employee association or an eligible payment method is unavailable in the cache, retain the draft and prompt the user to reconnect.
