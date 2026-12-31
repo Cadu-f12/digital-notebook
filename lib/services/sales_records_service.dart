@@ -121,6 +121,7 @@ class SalesRecordsService {
 
     return DailySales(
       columns: columns,
+      paymentMethods: methods.records,
       employees: {
         for (final employee in employees.records) employee.id: employee,
       },

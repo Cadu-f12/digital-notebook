@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:cloud_firestore/cloud_firestore.dart';
 
 import '../models/authentication_unavailable_exception.dart';
@@ -9,7 +11,12 @@ abstract interface class AuthorizationRepository {
   Future<bool> isEmployeeActive(String employeeId);
 }
 
-class FirestoreAuthorizationRepository implements AuthorizationRepository {
+abstract interface class AuthorizationMonitor {
+  Stream<void> watchRevalidation(String uid, String employeeId);
+}
+
+class FirestoreAuthorizationRepository
+    implements AuthorizationRepository, AuthorizationMonitor {
   FirestoreAuthorizationRepository(this._firestore);
 
   static const collectionName = 'authorized_users';
@@ -40,7 +47,8 @@ class FirestoreAuthorizationRepository implements AuthorizationRepository {
         employeeId: employeeId,
       );
     } on FirebaseException catch (error) {
-      if (error.code == 'permission-denied') {
+      if (error.code == 'permission-denied' ||
+          error.code == 'unauthenticated') {
         return const AuthorizationRecord(enabled: false);
       }
       _handleReadError(error);
@@ -58,10 +66,45 @@ class FirestoreAuthorizationRepository implements AuthorizationRepository {
       return snapshot.data()?['active'] == true;
     } on FirebaseException catch (error) {
       // The rules deny this read when the authorization or link is invalid.
-      if (error.code == 'permission-denied') return false;
+      if (error.code == 'permission-denied' ||
+          error.code == 'unauthenticated') {
+        return false;
+      }
       _handleReadError(error);
       rethrow;
     }
+  }
+
+  @override
+  Stream<void> watchRevalidation(String uid, String employeeId) {
+    final references = [
+      _firestore.collection(collectionName).doc(uid),
+      _firestore.collection(_employeesCollectionName).doc(employeeId),
+    ];
+    return Stream.multi((listener) {
+      final subscriptions = [
+        for (final reference in references)
+          reference
+              .snapshots(includeMetadataChanges: true)
+              .listen(
+                (snapshot) {
+                  if (!snapshot.metadata.isFromCache) listener.add(null);
+                },
+                onError: (Object error) {
+                  if (error is FirebaseException &&
+                      (error.code == 'permission-denied' ||
+                          error.code == 'unauthenticated')) {
+                    listener.add(null);
+                  }
+                },
+              ),
+      ];
+      listener.onCancel = () async {
+        await Future.wait(
+          subscriptions.map((subscription) => subscription.cancel()),
+        );
+      };
+    });
   }
 
   void _handleReadError(FirebaseException error) {

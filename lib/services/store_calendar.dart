@@ -12,6 +12,35 @@ class StoreCalendar {
     return tz.getLocation('America/Sao_Paulo');
   }
 
+  DateTime now() => _now();
+
+  DateTime? changeSaleDay(DateTime soldAt, DateTime day) {
+    final original = tz.TZDateTime.from(soldAt, _location);
+    final wallTime = DateTime.utc(
+      day.year,
+      day.month,
+      day.day,
+      original.hour,
+      original.minute,
+      original.second,
+      original.millisecond,
+      original.microsecond,
+    );
+    final offsets = {
+      for (final days in [-1, 0, 1])
+        _location
+            .timeZone(wallTime.add(Duration(days: days)).millisecondsSinceEpoch)
+            .offset,
+    };
+    final matches = <DateTime>[];
+    for (final offset in offsets) {
+      final candidate = wallTime.subtract(offset);
+      final local = tz.TZDateTime.from(candidate, _location);
+      if (local.timeZoneOffset == offset) matches.add(candidate);
+    }
+    return matches.length == 1 ? matches.single : null;
+  }
+
   DateTime today() => dayAt(_now());
 
   // Use UTC midnight to represent a calendar date, independent of device time.

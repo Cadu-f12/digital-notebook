@@ -30,7 +30,16 @@ class _AuthenticationGateState extends State<AuthenticationGate> {
 
   @override
   Widget build(BuildContext context) {
-    return BlocBuilder<AuthenticationCubit, AuthenticationState>(
+    return BlocConsumer<AuthenticationCubit, AuthenticationState>(
+      listenWhen: (previous, current) =>
+          previous is AuthenticationAuthorizedState &&
+          (current is! AuthenticationAuthorizedState ||
+              current.uid != previous.uid ||
+              current.employeeId != previous.employeeId),
+      listener: (context, _) {
+        ScaffoldMessenger.of(context).clearSnackBars();
+        Navigator.of(context).popUntil((route) => route.isFirst);
+      },
       builder: (context, state) {
         if (state is AuthenticationAuthorizedState) {
           return widget.authorizedBuilder(context);

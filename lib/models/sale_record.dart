@@ -11,6 +11,7 @@ class SaleRecord {
     this.createdAt,
     this.updatedAt,
     this.notes,
+    this.soldAtSubMicrosecond = 0,
   });
 
   final String id;
@@ -20,6 +21,7 @@ class SaleRecord {
   final int quantity;
   final int grossAmount;
   final DateTime soldAt;
+  final int soldAtSubMicrosecond;
   final DateTime? createdAt;
   final DateTime? updatedAt;
   final bool hasPendingWrites;

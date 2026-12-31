@@ -1,3 +1,5 @@
+import '../models/authentication_unavailable_exception.dart';
+import '../repositories/approval_preferences.dart';
 import '../repositories/auth_repository.dart';
 import '../repositories/authorization_repository.dart';
 
@@ -23,31 +25,64 @@ class AuthenticationService {
   AuthenticationService({
     required this._authRepository,
     required this._authorizationRepository,
+    this._approvals,
   });
 
   final AuthRepository _authRepository;
   final AuthorizationRepository _authorizationRepository;
-  final Set<String> _previouslyApprovedUids = {};
+  final ApprovalPreferences? _approvals;
+  final Map<String, String> _confirmed = {};
 
   Future<String> getOrCreateAnonymousUid() =>
       _authRepository.getOrCreateAnonymousUid();
 
+  Stream<void>? watchRevalidation(String uid, String employeeId) {
+    final repository = _authorizationRepository;
+    return repository is AuthorizationMonitor
+        ? (repository as AuthorizationMonitor).watchRevalidation(
+            uid,
+            employeeId,
+          )
+        : null;
+  }
+
   Future<AuthorizationResult> verifyAuthorization(String uid) async {
-    final record = await _authorizationRepository.findByUid(uid);
-    if (record == null) {
-      return _previouslyApprovedUids.contains(uid)
+    final last = _confirmed[uid] ?? await _readApproval(uid);
+    try {
+      final record = await _authorizationRepository.findByUid(uid);
+      if (record == null && last == null) return const AuthorizationPending();
+
+      final employeeId = record?.employeeId;
+      if (record?.enabled != true ||
+          employeeId == null ||
+          !await _authorizationRepository.isEmployeeActive(employeeId)) {
+        if (last != null) await _saveApproval(uid, '');
+        return const AuthorizationDenied();
+      }
+      if (employeeId != last) await _saveApproval(uid, employeeId);
+      return AuthorizationApproved(employeeId);
+    } on AuthenticationUnavailableException {
+      if (last == null) rethrow;
+      return last.isEmpty
           ? const AuthorizationDenied()
-          : const AuthorizationPending();
+          : AuthorizationApproved(last);
     }
+  }
 
-    final employeeId = record.employeeId;
-    if (!record.enabled ||
-        employeeId == null ||
-        !await _authorizationRepository.isEmployeeActive(employeeId)) {
-      return const AuthorizationDenied();
+  Future<String?> _readApproval(String uid) async {
+    try {
+      return await _approvals?.read(uid);
+    } on Exception {
+      return null;
     }
+  }
 
-    _previouslyApprovedUids.add(uid);
-    return AuthorizationApproved(employeeId);
+  Future<void> _saveApproval(String uid, String employeeId) async {
+    _confirmed[uid] = employeeId;
+    try {
+      await _approvals?.save(uid, employeeId);
+    } on Exception {
+      // The online decision still applies to the current session.
+    }
   }
 }

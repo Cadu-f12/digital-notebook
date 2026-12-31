@@ -6,15 +6,19 @@ import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'firebase_options.dart';
+import 'repositories/approval_preferences.dart';
 import 'repositories/auth_repository.dart';
 import 'repositories/authorization_repository.dart';
 import 'repositories/column_order_preferences.dart';
 import 'repositories/sales_records_repository.dart';
 import 'services/authentication_service.dart';
+import 'services/sale_mutation_service.dart';
 import 'services/sales_records_service.dart';
 import 'services/store_calendar.dart';
 import 'views/cubits/controllers/authentication_cubit.dart';
+import 'views/cubits/controllers/sale_actions_cubit.dart';
 import 'views/cubits/controllers/sales_records_cubit.dart';
+import 'views/cubits/states/authentication_states.dart';
 import 'views/screens/sales_records_screen.dart';
 import 'views/widgets/authentication_gate.dart';
 
@@ -23,27 +27,45 @@ Future<void> main() async {
   await Firebase.initializeApp(options: DefaultFirebaseOptions.currentPlatform);
 
   final firestore = FirebaseFirestore.instance;
+  final preferences = SharedPreferencesAsync();
+  final sales = SaleRepository(firestore);
+  final calendar = StoreCalendar();
   final authentication = AuthenticationService(
     authRepository: FirebaseAuthRepository(FirebaseAuth.instance),
     authorizationRepository: FirestoreAuthorizationRepository(firestore),
+    approvals: LocalApprovalPreferences(preferences),
   );
   final records = SalesRecordsService(
-    calendar: StoreCalendar(),
-    watchSales: SaleRepository(firestore).watchSoldBetween,
+    calendar: calendar,
+    watchSales: sales.watchSoldBetween,
     watchEmployees: EmployeeRepository(firestore).watchAll,
     watchPaymentMethods: PaymentMethodRepository(firestore).watchAll,
   );
-  final columnOrder = LocalColumnOrderPreferences(SharedPreferencesAsync());
+  final columnOrder = LocalColumnOrderPreferences(preferences);
+  final mutations = SaleMutationService(sales, calendar);
   runApp(
     MyApp(
       home: BlocProvider(
         create: (_) => AuthenticationCubit(authentication)..initialize(),
         child: AuthenticationGate(
-          authorizedBuilder: (_) => BlocProvider(
-            create: (_) =>
-                SalesRecordsCubit(records, columnOrder)..initialize(),
-            child: const SalesRecordsScreen(),
-          ),
+          authorizedBuilder: (context) {
+            final auth = context.read<AuthenticationCubit>();
+            final session = auth.state as AuthenticationAuthorizedState;
+            return MultiBlocProvider(
+              key: ValueKey((session.uid, session.employeeId)),
+              providers: [
+                BlocProvider(
+                  create: (_) =>
+                      SalesRecordsCubit(records, columnOrder)..initialize(),
+                ),
+                BlocProvider(create: (_) => SaleActionsCubit(mutations)),
+              ],
+              child: SalesRecordsScreen(
+                verifiedEmployeeId: session.employeeId,
+                onVerifyAuthorization: auth.verifyAuthorization,
+              ),
+            );
+          },
         ),
       ),
     ),
