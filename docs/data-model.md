@@ -11,6 +11,8 @@ The MVP uses four collections. DM-01 through DM-05 specify the full field types 
 
 Each Firestore repository owns a static `collectionName` constant and reuses it in queries, writes, and references. Keep document IDs as application metadata. Persist only the fields defined in the schema. The authentication repository uses the Firebase Auth SDK.
 
+The ledger uses the snapshot ID for each sale and extracts employee and payment method IDs from the document references. It can read unresolved server timestamps and existing numeric values stored as doubles when they represent positive integers exactly. A malformed document is reported separately so the remaining records can still be displayed.
+
 ## Data integrity
 
 - Reuse the sale ID across retries, synchronization, and edits. Sort and filter sales by `soldAt`. Set `createdAt` and `updatedAt` with server timestamps on creation. Update `updatedAt` on each mutation and preserve `createdAt` and `employeeRef`.

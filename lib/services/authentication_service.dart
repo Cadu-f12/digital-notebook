@@ -21,10 +21,9 @@ final class AuthorizationApproved extends AuthorizationResult {
 
 class AuthenticationService {
   AuthenticationService({
-    required AuthRepository authRepository,
-    required AuthorizationRepository authorizationRepository,
-  }) : _authRepository = authRepository,
-       _authorizationRepository = authorizationRepository;
+    required this._authRepository,
+    required this._authorizationRepository,
+  });
 
   final AuthRepository _authRepository;
   final AuthorizationRepository _authorizationRepository;

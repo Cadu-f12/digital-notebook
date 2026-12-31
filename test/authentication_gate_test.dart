@@ -7,11 +7,14 @@ import 'package:digital_notebook/repositories/authorization_repository.dart';
 import 'package:digital_notebook/services/authentication_service.dart';
 import 'package:digital_notebook/views/cubits/controllers/authentication_cubit.dart';
 import 'package:digital_notebook/views/screens/authentication_screen.dart';
-import 'package:digital_notebook/views/screens/records_placeholder_screen.dart';
+import 'package:digital_notebook/views/cubits/controllers/sales_records_cubit.dart';
+import 'package:digital_notebook/views/screens/sales_records_screen.dart';
 import 'package:digital_notebook/views/widgets/authentication_gate.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+
+import 'support/sales_records_fixtures.dart';
 
 void main() {
   testWidgets(
@@ -28,7 +31,13 @@ void main() {
               ),
             )..initialize(),
             child: AuthenticationGate(
-              authorizedBuilder: (_) => const RecordsPlaceholderScreen(),
+              authorizedBuilder: (_) => BlocProvider(
+                create: (_) => SalesRecordsCubit(
+                  testService(),
+                  TestColumnOrderPreferences(),
+                )..initialize(),
+                child: const SalesRecordsScreen(),
+              ),
             ),
           ),
         ),
@@ -38,7 +47,7 @@ void main() {
       expect(find.text('Bem-vindo!'), findsOneWidget);
       final uid = find.byType(SelectableText);
       expect(tester.widget<SelectableText>(uid).data, 'test-uid');
-      expect(find.byType(RecordsPlaceholderScreen), findsNothing);
+      expect(find.byType(SalesRecordsScreen), findsNothing);
       expect(repository.checkedUids, ['test-uid']);
 
       final denial = Completer<AuthorizationRecord?>();
@@ -65,8 +74,8 @@ void main() {
       await tester.tap(verify);
       await tester.pumpAndSettle();
 
-      expect(find.byType(RecordsPlaceholderScreen), findsOneWidget);
-      expect(find.text('Os registros de vendas aparecerão aqui.'), findsOneWidget);
+      expect(find.byType(SalesRecordsScreen), findsOneWidget);
+      expect(find.text('Registros'), findsOneWidget);
       expect(find.byType(AuthenticationScreen), findsNothing);
       expect(repository.checkedUids, ['test-uid', 'test-uid', 'test-uid']);
     },

@@ -1,0 +1,46 @@
+import 'package:intl/intl.dart';
+import 'package:material_ui/material_ui.dart';
+
+const recordsBlue = Color(0xFF2563EB);
+const recordsInk = Color(0xFF20252B);
+
+final _groupedDigits = NumberFormat.decimalPattern('pt_BR');
+
+String formatSaleAmount(int cents) =>
+    'R\$ ${_groupedDigits.format(cents ~/ 100)},'
+    '${(cents % 100).toString().padLeft(2, '0')}';
+
+String formatSalesDate(DateTime date) =>
+    '${_twoDigits(date.day)}/${_twoDigits(date.month)}/${date.year}';
+
+String formatSalesDay(DateTime date) =>
+    '${_weekdays[date.weekday - 1]}, ${formatSalesDate(date)}';
+
+String _twoDigits(int number) => number.toString().padLeft(2, '0');
+
+const _weekdays = [
+  'Segunda-feira',
+  'Terça-feira',
+  'Quarta-feira',
+  'Quinta-feira',
+  'Sexta-feira',
+  'Sábado',
+  'Domingo',
+];
+
+Color employeeAccent(String? hex, {Color surface = Colors.white}) {
+  if (hex == null || !RegExp(r'^#[0-9a-fA-F]{6}$').hasMatch(hex)) {
+    return recordsInk;
+  }
+  final original = Color(int.parse('FF${hex.substring(1)}', radix: 16));
+  final surfaceLuminance = surface.computeLuminance();
+  for (var step = 0; step <= 20; step++) {
+    final candidate = Color.lerp(original, Colors.black, step / 20)!;
+    final luminance = candidate.computeLuminance();
+    final ratio = luminance > surfaceLuminance
+        ? (luminance + 0.05) / (surfaceLuminance + 0.05)
+        : (surfaceLuminance + 0.05) / (luminance + 0.05);
+    if (ratio >= 4.5) return candidate;
+  }
+  return recordsInk;
+}

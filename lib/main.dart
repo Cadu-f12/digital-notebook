@@ -3,31 +3,47 @@ import 'package:firebase_auth/firebase_auth.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 import 'firebase_options.dart';
 import 'repositories/auth_repository.dart';
 import 'repositories/authorization_repository.dart';
+import 'repositories/column_order_preferences.dart';
+import 'repositories/sales_records_repository.dart';
 import 'services/authentication_service.dart';
+import 'services/sales_records_service.dart';
+import 'services/store_calendar.dart';
 import 'views/cubits/controllers/authentication_cubit.dart';
-import 'views/screens/records_placeholder_screen.dart';
+import 'views/cubits/controllers/sales_records_cubit.dart';
+import 'views/screens/sales_records_screen.dart';
 import 'views/widgets/authentication_gate.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   await Firebase.initializeApp(options: DefaultFirebaseOptions.currentPlatform);
 
+  final firestore = FirebaseFirestore.instance;
   final authentication = AuthenticationService(
     authRepository: FirebaseAuthRepository(FirebaseAuth.instance),
-    authorizationRepository: FirestoreAuthorizationRepository(
-      FirebaseFirestore.instance,
-    ),
+    authorizationRepository: FirestoreAuthorizationRepository(firestore),
   );
+  final records = SalesRecordsService(
+    calendar: StoreCalendar(),
+    watchSales: SaleRepository(firestore).watchSoldBetween,
+    watchEmployees: EmployeeRepository(firestore).watchAll,
+    watchPaymentMethods: PaymentMethodRepository(firestore).watchAll,
+  );
+  final columnOrder = LocalColumnOrderPreferences(SharedPreferencesAsync());
   runApp(
     MyApp(
       home: BlocProvider(
         create: (_) => AuthenticationCubit(authentication)..initialize(),
         child: AuthenticationGate(
-          authorizedBuilder: (_) => const RecordsPlaceholderScreen(),
+          authorizedBuilder: (_) => BlocProvider(
+            create: (_) =>
+                SalesRecordsCubit(records, columnOrder)..initialize(),
+            child: const SalesRecordsScreen(),
+          ),
         ),
       ),
     ),
