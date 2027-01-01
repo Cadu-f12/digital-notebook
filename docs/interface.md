@@ -2,6 +2,8 @@
 
 Caderno Digital is designed for Android phones in portrait orientation. Use Brazilian Portuguese for all interface text. Display amounts in BRL and dates in Brazilian format. Pair employee colors with visible names or abbreviations. Adjust the rendered color to achieve a contrast ratio of at least 4.5:1 for normal text while preserving the stored color. [System requirements](https://drive.google.com/file/d/1UUzZc-88XfAJGxoEQb1I77hJd9B2rki6/view)
 
+The Android launcher displays **Caderno Digital** with a white notebook on a blue background. Android 8 and later use the adaptive version so the launcher can apply its icon shape.
+
 | Flow | Expected behavior |
 | --- | --- |
 | Authentication | Keep data and navigation gated until the session is authorized. Show the full UID with a copy control and **Verificar autorização** both while awaiting first-access authorization and when access is denied. Show **Autorização negada** when the authorization record has `enabled: false`. Open **Registros** directly after approval. |
