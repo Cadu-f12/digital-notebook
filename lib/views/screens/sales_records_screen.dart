@@ -1,19 +1,26 @@
+import 'dart:async';
+
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../models/employee_record.dart';
 import '../../models/sale_record.dart';
 import '../../models/sales_column.dart';
+import '../../services/reporting_service.dart';
 import '../../services/sale_mutation_service.dart';
+import '../cubits/controllers/reporting_cubit.dart';
 import '../cubits/controllers/sale_actions_cubit.dart';
 import '../cubits/controllers/sales_records_cubit.dart';
+import '../cubits/states/reporting_state.dart';
 import '../cubits/states/sale_actions_state.dart';
 import '../cubits/states/sales_records_states.dart';
 import '../widgets/delete_sale_dialog.dart';
+import '../widgets/reporting_widgets.dart';
 import '../widgets/sale_details_dialog.dart';
 import '../widgets/sales_date_dialog.dart';
 import '../widgets/sales_records_format.dart';
 import '../widgets/sales_records_grid.dart';
+import 'reports_screen.dart';
 import 'sale_form_screen.dart';
 
 const _headerContentInset = 12.0;
@@ -26,10 +33,12 @@ class SalesRecordsScreen extends StatefulWidget {
     super.key,
     this.verifiedEmployeeId,
     this.onVerifyAuthorization,
+    this.reporting,
   });
 
   final String? verifiedEmployeeId;
   final VoidCallback? onVerifyAuthorization;
+  final ReportingService? reporting;
 
   @override
   State<SalesRecordsScreen> createState() => _SalesRecordsScreenState();
@@ -38,6 +47,11 @@ class SalesRecordsScreen extends StatefulWidget {
 class _SalesRecordsScreenState extends State<SalesRecordsScreen> {
   bool _formOpen = false;
   bool _formSaving = false;
+  bool _reportsOpen = false;
+  late final ReportingCubit? _reports = switch (widget.reporting) {
+    final service? => ReportingCubit(service),
+    null => null,
+  };
   String? _saleId;
   String? _preselectedMethod;
   SaleChange? _recovery;
@@ -48,6 +62,7 @@ class _SalesRecordsScreenState extends State<SalesRecordsScreen> {
   void _showForm({String? saleId, String? methodId, SaleChange? recovery}) {
     if (_formSaving) return;
     ScaffoldMessenger.of(context).hideCurrentSnackBar();
+    _reports?.setVisible(false);
     setState(() {
       _formOpen = true;
       _saleId = saleId;
@@ -62,6 +77,24 @@ class _SalesRecordsScreenState extends State<SalesRecordsScreen> {
       _formOpen = false;
       _recovery = null;
     });
+    _reports?.setVisible(_reportsOpen);
+  }
+
+  void _selectDestination({required bool reports}) {
+    if (_formSaving) return;
+    setState(() {
+      _reportsOpen = reports;
+      _formOpen = false;
+      _recovery = null;
+    });
+    _reports?.setVisible(reports);
+  }
+
+  @override
+  void dispose() {
+    final reporting = _reports;
+    if (reporting != null) unawaited(reporting.close());
+    super.dispose();
   }
 
   Future<void> _confirmDeletion(String saleId) async {
@@ -93,6 +126,7 @@ class _SalesRecordsScreenState extends State<SalesRecordsScreen> {
   }
 
   void _showNotice(BuildContext context, SaleActionsState state) {
+    _reports?.setPendingChanges(state.pendingChanges);
     final notice = state.notice;
     if (notice == null) return;
     final change = notice.change;
@@ -119,7 +153,12 @@ class _SalesRecordsScreenState extends State<SalesRecordsScreen> {
         action: canRecover
             ? SnackBarAction(
                 label: 'Revisar',
-                onPressed: () => _showForm(recovery: change),
+                onPressed: () {
+                  if (_reports?.state.calculation != null) {
+                    Navigator.of(context).popUntil((route) => route.isFirst);
+                  }
+                  _showForm(recovery: change);
+                },
               )
             : null,
       ),
@@ -177,6 +216,7 @@ class _SalesRecordsScreenState extends State<SalesRecordsScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final reporting = _reports;
     final page = BlocConsumer<SalesRecordsCubit, SalesRecordsState>(
       listener: (_, state) {
         if (state is SalesRecordsFailed && state.accessDenied) {
@@ -223,11 +263,31 @@ class _SalesRecordsScreenState extends State<SalesRecordsScreen> {
                     saleId: _saleId,
                     recovery: _recovery,
                   )
+                : _reportsOpen && reporting != null
+                ? PopScope(
+                    canPop: false,
+                    onPopInvokedWithResult: (didPop, _) {
+                      if (!didPop) _selectDestination(reports: false);
+                    },
+                    child: BlocProvider.value(
+                      value: reporting,
+                      child: const ReportingTheme(child: ReportsScreen()),
+                    ),
+                  )
                 : _buildLedgerPage(context, cubit, state, greetingEmployee),
           ),
           bottomNavigationBar: _RecordsNavigation(
             adding: _formOpen && _saleId == null && _recovery is! EditSale,
-            onRecords: _formOpen && !_formSaving ? _closeForm : null,
+            reporting: _reportsOpen && !_formOpen,
+            onRecords: (_formOpen || _reportsOpen) && !_formSaving
+                ? () => _selectDestination(reports: false)
+                : null,
+            onReports:
+                reporting != null &&
+                    !_formSaving &&
+                    (!_reportsOpen || _formOpen)
+                ? () => _selectDestination(reports: true)
+                : null,
             onAdd:
                 _canChangeSales &&
                     ready != null &&
@@ -243,6 +303,14 @@ class _SalesRecordsScreenState extends State<SalesRecordsScreen> {
     return MultiBlocListener(
       listeners: [
         BlocListener<SaleActionsCubit, SaleActionsState>(listener: _showNotice),
+        if (reporting != null)
+          BlocListener<ReportingCubit, ReportingState>(
+            bloc: reporting,
+            listenWhen: (previous, current) =>
+                previous.status != current.status &&
+                current.status == ReportingStatus.accessDenied,
+            listener: (_, _) => widget.onVerifyAuthorization?.call(),
+          ),
         BlocListener<SalesRecordsCubit, SalesRecordsState>(
           listenWhen: (_, state) =>
               state is SalesRecordsFailed && state.accessDenied,
@@ -589,11 +657,19 @@ class _RecordsBanner extends StatelessWidget {
 }
 
 class _RecordsNavigation extends StatelessWidget {
-  const _RecordsNavigation({required this.adding, this.onRecords, this.onAdd});
+  const _RecordsNavigation({
+    required this.adding,
+    required this.reporting,
+    this.onRecords,
+    this.onAdd,
+    this.onReports,
+  });
 
   final bool adding;
+  final bool reporting;
   final VoidCallback? onRecords;
   final VoidCallback? onAdd;
+  final VoidCallback? onReports;
 
   @override
   Widget build(BuildContext context) {
@@ -612,7 +688,7 @@ class _RecordsNavigation extends StatelessWidget {
                 child: _NavigationItem(
                   icon: Icons.edit_note,
                   label: 'Registros',
-                  selected: !adding,
+                  selected: !adding && !reporting,
                   onTap: onRecords,
                 ),
               ),
@@ -625,10 +701,12 @@ class _RecordsNavigation extends StatelessWidget {
                   onTap: onAdd,
                 ),
               ),
-              const Expanded(
+              Expanded(
                 child: _NavigationItem(
                   icon: Icons.bar_chart,
                   label: 'Relatórios',
+                  selected: reporting,
+                  onTap: onReports,
                 ),
               ),
             ],

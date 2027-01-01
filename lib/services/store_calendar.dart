@@ -49,8 +49,8 @@ class StoreCalendar {
     return DateTime.utc(local.year, local.month, local.day);
   }
 
-  ({DateTime start, DateTime end}) rangeFor(DateTime day) {
-    final next = DateTime.utc(day.year, day.month, day.day + 1);
+  ({DateTime start, DateTime end}) rangeFor(DateTime day, {DateTime? endDay}) {
+    final next = endDay ?? DateTime.utc(day.year, day.month, day.day + 1);
     return (
       start: tz.TZDateTime(_location, day.year, day.month, day.day).toUtc(),
       end: tz.TZDateTime(_location, next.year, next.month, next.day).toUtc(),

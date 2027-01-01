@@ -10,7 +10,8 @@ See DM-04 and ID-03 through ID-09 for the complete sales and calculation require
 
 ## Reports, commission, and daily pay
 
-- Aggregate gross sales by day, month, or year, applying the selected employee and payment method filters. Use `America/Sao_Paulo` for period boundaries.
+- Aggregate gross sales by day, month, or year, applying the selected employee filter and grouping by payment method and employee. Use inclusive start and exclusive end bounds in `America/Sao_Paulo`. Include inactive employees with historical sales in the selectors.
 - For commission, filter sales by employee and selected dates, then group them by payment method. Calculate each group's commission as `round(groupGrossAmount * commissionRate / 10000)` and sum the rounded results. Use the current rate for each method, including disabled methods referenced by historical sales. Flag the result as incomplete when a required rate is missing.
 - For net sales, use the same filtered groups as the gross report. Calculate the fee in cents as `round(groupGrossAmount * operationFeeRate / 10000)` and subtract it from the group's gross amount. Apply the current rate only to the report calculation. Treat a missing reference or invalid rate as incomplete configuration.
 - Sum one manually entered daily pay amount per selected date, including dates with zero sales. Accept zero and reject negative or invalid amounts. Total payable equals daily pay plus commission. Keep these inputs and results in memory for the calculation.
+- Flag cached or pending totals as **Parciais** and distinguish unavailable cached periods from confirmed periods with zero sales. Label a payable with incomplete inputs or data **Total parcial**.

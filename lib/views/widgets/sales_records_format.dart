@@ -1,21 +1,37 @@
-import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 
 const recordsBlue = Color(0xFF2563EB);
 const recordsBlueSurface = Color(0xFFEFF6FF);
 const recordsInk = Color(0xFF20252B);
 
-final _groupedDigits = NumberFormat.decimalPattern('pt_BR');
+final _thousands = RegExp(r'\B(?=(\d{3})+(?!\d))');
 
-String formatSaleAmount(int cents) =>
-    'R\$ ${_groupedDigits.format(cents ~/ 100)},'
-    '${(cents % 100).toString().padLeft(2, '0')}';
+String formatSaleAmount(int cents) => formatBrlCents(BigInt.from(cents));
+
+String formatBrlCents(BigInt cents) {
+  final digits = cents.abs().toString().padLeft(3, '0');
+  final whole = digits
+      .substring(0, digits.length - 2)
+      .replaceAll(_thousands, '.');
+  final fraction = digits.substring(digits.length - 2);
+  return '${cents.isNegative ? '− ' : ''}R\$ $whole,$fraction';
+}
+
+String formatBasisPoints(int rate) {
+  final fraction = (rate % 100).toString().padLeft(2, '0');
+  final decimals = rate % 100 == 0
+      ? ''
+      : ',${fraction.endsWith('0') ? fraction[0] : fraction}';
+  return '${rate ~/ 100}$decimals%';
+}
 
 String formatSalesDate(DateTime date) =>
     '${_twoDigits(date.day)}/${_twoDigits(date.month)}/${date.year}';
 
 String formatSalesDay(DateTime date) =>
-    '${_weekdays[date.weekday - 1]}, ${formatSalesDate(date)}';
+    '${formatSalesWeekday(date)}, ${formatSalesDate(date)}';
+
+String formatSalesWeekday(DateTime date) => _weekdays[date.weekday - 1];
 
 String _twoDigits(int number) => number.toString().padLeft(2, '0');
 

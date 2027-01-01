@@ -12,6 +12,7 @@ import 'repositories/authorization_repository.dart';
 import 'repositories/column_order_preferences.dart';
 import 'repositories/sales_records_repository.dart';
 import 'services/authentication_service.dart';
+import 'services/reporting_service.dart';
 import 'services/sale_mutation_service.dart';
 import 'services/sales_records_service.dart';
 import 'services/store_calendar.dart';
@@ -29,6 +30,8 @@ Future<void> main() async {
   final firestore = FirebaseFirestore.instance;
   final preferences = SharedPreferencesAsync();
   final sales = SaleRepository(firestore);
+  final employees = EmployeeRepository(firestore);
+  final methods = PaymentMethodRepository(firestore);
   final calendar = StoreCalendar();
   final authentication = AuthenticationService(
     authRepository: FirebaseAuthRepository(FirebaseAuth.instance),
@@ -38,8 +41,15 @@ Future<void> main() async {
   final records = SalesRecordsService(
     calendar: calendar,
     watchSales: sales.watchSoldBetween,
-    watchEmployees: EmployeeRepository(firestore).watchAll,
-    watchPaymentMethods: PaymentMethodRepository(firestore).watchAll,
+    watchEmployees: employees.watchAll,
+    watchPaymentMethods: methods.watchAll,
+  );
+  final reporting = ReportingService(
+    calendar: calendar,
+    watchSoldBetween: sales.watchSoldBetween,
+    watchEmployees: employees.watchAll,
+    watchPaymentMethods: methods.watchAll,
+    watchEmployeeHistory: sales.watchEmployeeHistory,
   );
   final columnOrder = LocalColumnOrderPreferences(preferences);
   final mutations = SaleMutationService(sales, calendar);
@@ -63,6 +73,7 @@ Future<void> main() async {
               child: SalesRecordsScreen(
                 verifiedEmployeeId: session.employeeId,
                 onVerifyAuthorization: auth.verifyAuthorization,
+                reporting: reporting,
               ),
             );
           },

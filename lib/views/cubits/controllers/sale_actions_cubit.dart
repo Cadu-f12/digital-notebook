@@ -15,7 +15,7 @@ class SaleActionsCubit extends Cubit<SaleActionsState> {
   final SaleMutationService _service;
   final _writes = <String, StreamSubscription<SaleWriteStage>>{};
   final _responses = <String, Completer<SaleProblem?>>{};
-  final _pendingDeletes = <String>{};
+  final _pendingChanges = <String, SaleChange>{};
   final _recovery = <String, SaleChange>{};
   final _confirmedSaleIds = <String>{};
 
@@ -49,7 +49,7 @@ class SaleActionsCubit extends Cubit<SaleActionsState> {
 
     void fail(Object error) {
       _writes.remove(change.id);
-      _pendingDeletes.remove(change.id);
+      _pendingChanges.remove(change.id);
       final problem = error is SaleWriteException && error.accessDenied
           ? SaleProblem.accessDenied
           : SaleProblem.rejected;
@@ -67,11 +67,11 @@ class SaleActionsCubit extends Cubit<SaleActionsState> {
         _recovery.remove(change.id);
         if (stage == SaleWriteStage.local) {
           _confirmedSaleIds.remove(change.id);
-          if (change is DeleteSale) _pendingDeletes.add(change.id);
+          _pendingChanges[change.id] = change;
           complete(null);
           _emit(SaleActionNotice(change, queued: true));
         } else {
-          _pendingDeletes.remove(change.id);
+          _pendingChanges.remove(change.id);
           if (change is DeleteSale) {
             _confirmedSaleIds.remove(change.id);
           } else {
@@ -93,7 +93,8 @@ class SaleActionsCubit extends Cubit<SaleActionsState> {
 
   void _emit(SaleActionNotice notice) => emit(
     SaleActionsState(
-      pendingDeletes: _pendingDeletes.length,
+      pendingDeletes: _pendingChanges.values.whereType<DeleteSale>().length,
+      pendingChanges: List.unmodifiable(_pendingChanges.values),
       recoverable: List.unmodifiable(_recovery.values),
       confirmedSaleIds: Set.unmodifiable(_confirmedSaleIds),
       notice: notice,

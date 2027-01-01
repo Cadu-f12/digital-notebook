@@ -45,6 +45,18 @@ class SaleRepository implements SaleWriter {
         .watchRecords(collectionName, _readSale);
   }
 
+  Stream<bool> watchEmployeeHistory(String employeeId) => _firestore
+      .collection(collectionName)
+      .where(
+        'employeeRef',
+        isEqualTo: _firestore
+            .collection(EmployeeRepository.collectionName)
+            .doc(employeeId),
+      )
+      .limit(1)
+      .watchRecords(collectionName, (document) => document.id)
+      .map((snapshot) => snapshot.records.isNotEmpty);
+
   @override
   String allocateId() => _firestore.collection(collectionName).doc().id;
 
@@ -269,14 +281,22 @@ class PaymentMethodRepository {
       document,
     ) {
       final data = document.data();
+      final feeRate = _readRate(data['operationFeeRate']);
       return PaymentMethodRecord(
         id: document.id,
         name: _field<String>(data, 'name'),
         active: data['active'] == true,
+        commissionRate: _readRate(data['commissionRate']),
+        operationFeeRate: feeRate,
+        invalidOperationFeeRate:
+            data['operationFeeRate'] != null && feeRate == null,
       );
     });
   }
 }
+
+int? _readRate(Object? value) =>
+    value is int && value >= 0 && value <= 10000 ? value : null;
 
 T _field<T>(Map<String, dynamic> data, String field) {
   final value = data[field];

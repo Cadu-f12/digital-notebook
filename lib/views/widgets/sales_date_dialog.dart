@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
+import 'sales_month_grid.dart';
 import 'sales_records_format.dart';
 
 class SalesDateDialog extends StatefulWidget {
@@ -7,10 +8,12 @@ class SalesDateDialog extends StatefulWidget {
     super.key,
     required this.selectedDay,
     required this.today,
+    this.confirmColor = recordsInk,
   });
 
   final DateTime selectedDay;
   final DateTime today;
+  final Color confirmColor;
 
   @override
   State<SalesDateDialog> createState() => _SalesDateDialogState();
@@ -33,8 +36,6 @@ class _SalesDateDialogState extends State<SalesDateDialog> {
   Widget build(BuildContext context) {
     final monthLabel = MaterialLocalizations.of(context)
         .formatMonthYear(_month);
-    final days = DateTime.utc(_month.year, _month.month + 1, 0).day;
-    final leadingCells = _month.weekday % 7;
     return Dialog(
       backgroundColor: Colors.white,
       insetPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 20),
@@ -82,32 +83,11 @@ class _SalesDateDialogState extends State<SalesDateDialog> {
                   ),
                 ],
               ),
-              Row(
-                children: [
-                  for (final initial in const [
-                    'D',
-                    'S',
-                    'T',
-                    'Q',
-                    'Q',
-                    'S',
-                    'S',
-                  ])
-                    Expanded(child: Text(initial, textAlign: TextAlign.center)),
-                ],
-              ),
-              GridView.count(
-                crossAxisCount: 7,
-                padding: const EdgeInsets.symmetric(vertical: 4),
-                mainAxisSpacing: 2,
-                shrinkWrap: true,
-                physics: const NeverScrollableScrollPhysics(),
-                children: [
-                  for (var i = 0; i < leadingCells; i++)
-                    const SizedBox.shrink(),
-                  for (var i = 1; i <= days; i++)
-                    _buildDay(DateTime.utc(_month.year, _month.month, i)),
-                ],
+              SalesMonthGrid(
+                month: _month,
+                today: widget.today,
+                selectedDays: {_selected},
+                onDayPressed: (day) => setState(() => _selected = day),
               ),
               OutlinedButton(
                 onPressed: _selectToday,
@@ -126,7 +106,7 @@ class _SalesDateDialogState extends State<SalesDateDialog> {
                   Expanded(
                     child: FilledButton(
                       style: FilledButton.styleFrom(
-                        backgroundColor: recordsInk,
+                        backgroundColor: widget.confirmColor,
                       ),
                       onPressed: () => Navigator.pop(context, _selected),
                       child: const Text('Confirmar'),
@@ -135,49 +115,6 @@ class _SalesDateDialogState extends State<SalesDateDialog> {
                 ],
               ),
             ],
-          ),
-        ),
-      ),
-    );
-  }
-
-  Widget _buildDay(DateTime day) {
-    final selected = day == _selected;
-    final today = day == widget.today;
-    return Semantics(
-      selected: selected,
-      label: today ? '${formatSalesDay(day)}, hoje' : formatSalesDay(day),
-      child: Material(
-        color: selected ? recordsBlue : Colors.white,
-        borderRadius: BorderRadius.circular(10),
-        clipBehavior: Clip.antiAlias,
-        child: InkWell(
-          onTap: () => setState(() => _selected = day),
-          child: ExcludeSemantics(
-            child: Stack(
-              alignment: Alignment.center,
-              children: [
-                Text(
-                  '${day.day}',
-                  style: TextStyle(
-                    color: selected ? Colors.white : recordsInk,
-                    fontWeight: today ? FontWeight.w700 : FontWeight.normal,
-                  ),
-                ),
-                if (today)
-                  Positioned(
-                    bottom: 3,
-                    child: Container(
-                      width: 4,
-                      height: 4,
-                      decoration: BoxDecoration(
-                        color: selected ? Colors.white : recordsBlue,
-                        shape: BoxShape.circle,
-                      ),
-                    ),
-                  ),
-              ],
-            ),
           ),
         ),
       ),

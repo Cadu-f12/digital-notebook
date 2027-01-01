@@ -43,4 +43,6 @@ The sales records Cubit observes the selected day through the sales records serv
 
 The sales actions Cubit coordinates submissions for the shared creation and edit form and the delete dialog. The sales mutation service validates drafts and uses the sales repository for Firestore writes. The authorized session keeps a rejected draft in memory for review while Firestore owns the persistent write queue.
 
+The reporting Cubit manages the report filters and the temporary calculator session. The reporting service groups sales, computes fees and commissions, and builds query bounds from the store calendar. Both reporting views read the existing sales, employee, and payment-method repositories. The calculator queries only the selected dates, merging consecutive days into one range. The reporting Cubit cancels obsolete sales subscriptions when the period or calculation changes.
+
 Firestore Security Rules enforce permissions and data integrity on the server. Service validation gives immediate feedback to the UI. See the [data model](data-model.md) and [Firebase guide](firebase.md).

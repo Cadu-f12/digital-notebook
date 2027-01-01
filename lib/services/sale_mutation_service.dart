@@ -4,6 +4,7 @@ import '../models/sale_draft.dart';
 import '../models/sale_record.dart';
 import '../models/sale_write_stage.dart';
 import '../repositories/sales_records_repository.dart';
+import 'money.dart';
 import 'store_calendar.dart';
 
 enum SaleProblem {
@@ -123,14 +124,10 @@ class SaleMutationService {
 }
 
 int? parseSaleAmount(String input) {
-  final value = input.trim();
-  final match = RegExp(r'^(\d+|\d{1,3}(?:\.\d{3})+)(?:,(\d{1,2}))?$')
-      .firstMatch(value);
-  if (match == null) return null;
-  final whole = BigInt.parse(match[1]!.replaceAll('.', ''));
-  final fraction = int.parse((match[2] ?? '').padRight(2, '0'));
-  final cents = whole * BigInt.from(100) + BigInt.from(fraction);
-  if (cents <= BigInt.zero || cents > BigInt.from(9223372036854775807)) {
+  final cents = parseBrlCents(input);
+  if (cents == null ||
+      cents == BigInt.zero ||
+      cents > BigInt.from(9223372036854775807)) {
     return null;
   }
   return cents.toInt();

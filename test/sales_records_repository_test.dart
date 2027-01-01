@@ -118,4 +118,42 @@ void main() {
       expect(methods.invalidDocumentCount, 1);
     },
   );
+
+  test('Reads rates without disabling usable payment methods', () async {
+    for (final (id, commission, fee) in <(String, Object?, Object?)>[
+      ('card', 125, 400),
+      ('cash', 0, null),
+      ('malformed', '2%', 1.5),
+      ('outside_range', 10001, -1),
+    ]) {
+      await firestore.doc('payment_methods/$id').set({
+        'name': id,
+        'active': true,
+        'commissionRate': commission,
+        'operationFeeRate': fee,
+      });
+    }
+    final snapshot = await PaymentMethodRepository(firestore).watchAll().first;
+    final methods = {for (final method in snapshot.records) method.id: method};
+    expect(methods['card']?.commissionRate, 125);
+    expect(methods['card']?.operationFeeRate, 400);
+    expect(methods['cash']?.commissionRate, 0);
+    expect(methods['cash']?.invalidOperationFeeRate, isFalse);
+    for (final id in ['malformed', 'outside_range']) {
+      expect(methods[id]?.commissionRate, isNull);
+      expect(methods[id]?.operationFeeRate, isNull);
+      expect(methods[id]?.invalidOperationFeeRate, isTrue);
+      expect(methods[id]?.active, isTrue);
+    }
+  });
+
+  test(
+    'Finds an inactive employee sale outside the displayed period',
+    () async {
+      await firestore.doc('sales/historical').set(saleData());
+      final repository = SaleRepository(firestore);
+      expect(await repository.watchEmployeeHistory('seller').first, isTrue);
+      expect(await repository.watchEmployeeHistory('other').first, isFalse);
+    },
+  );
 }
