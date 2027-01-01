@@ -211,14 +211,33 @@ void main() {
       expect(find.text('Ana Lima'), findsOneWidget);
       final method = find.widgetWithText(ChoiceChip, 'Cartão');
       expect(tester.widget<ChoiceChip>(method).selected, isFalse);
+      expect(find.text('Data da venda'), findsNothing);
+      final save = find.widgetWithText(FilledButton, 'Registrar venda');
+      final disabledSave = tester.widget<FilledButton>(save);
+      expect(disabledSave.onPressed, isNull);
+      expect(
+        _buttonBackground(tester, save),
+        disabledSave
+            .defaultStyleOf(tester.element(save))
+            .backgroundColor!
+            .resolve({WidgetState.disabled}),
+      );
 
       await tester.enterText(find.byType(TextField).at(0), 'Bermuda');
       await tester.enterText(find.byType(TextField).at(1), '50,00');
       await tester.ensureVisible(method);
       await tester.tap(method);
-      await tester.pump();
-      final save = find.widgetWithText(FilledButton, 'Registrar venda');
+      await tester.pumpAndSettle();
+      _expectSaleFormColors(
+        tester,
+        title: 'Nova venda',
+        employee: 'Ana Lima',
+        employeeColor: '#006600',
+        method: 'Cartão',
+      );
       await tester.ensureVisible(save);
+      await tester.pumpAndSettle();
+      expect(_buttonBackground(tester, save), recordsBlue);
       await tester.tap(save);
       await tester.pumpAndSettle();
 
@@ -235,6 +254,9 @@ void main() {
   testWidgets(
     'An empty cell preselects its method and deletion needs confirmation',
     (tester) async {
+      await tester.binding.setSurfaceSize(const Size(412, 915));
+      addTearDown(() => tester.binding.setSurfaceSize(null));
+      const sellerColor = '#FFFFFF';
       final firestore = FakeFirebaseFirestore();
       await firestore.doc('sales/sale').set({
         'employeeRef': firestore.doc('employees/two'),
@@ -244,7 +266,7 @@ void main() {
         'grossAmount': 5000,
         'soldAt': Timestamp.fromDate(testInstant),
       });
-      await _pumpApp(tester, firestore);
+      await _pumpApp(tester, firestore, secondColor: sellerColor);
 
       await tester.tap(
         find.descendant(
@@ -253,23 +275,56 @@ void main() {
         ),
       );
       await tester.pumpAndSettle();
-      expect(
-        tester
-            .widget<ChoiceChip>(find.widgetWithText(ChoiceChip, 'Dinheiro'))
-            .selected,
-        isTrue,
+      _expectSaleFormColors(
+        tester,
+        title: 'Nova venda',
+        employee: 'Ana Lima',
+        employeeColor: '#006600',
+        method: 'Dinheiro',
       );
       await tester.tap(find.byTooltip('Fechar formulário'));
       await tester.pumpAndSettle();
 
       await tester.tap(find.byIcon(Icons.edit_outlined));
       await tester.pumpAndSettle();
-      expect(find.text('Editar venda'), findsOneWidget);
-      expect(find.text('Bia Costa'), findsOneWidget);
+      _expectSaleFormColors(
+        tester,
+        title: 'Editar venda',
+        employee: 'Bia Costa',
+        employeeColor: sellerColor,
+        method: 'Cartão',
+      );
+      final nameColor = tester
+          .widget<Text>(find.text('Bia Costa'))
+          .style!
+          .color!;
+      expect(
+        (recordsBlueSurface.computeLuminance() + 0.05) /
+            (nameColor.computeLuminance() + 0.05),
+        greaterThanOrEqualTo(4.5),
+      );
+      final save = find.widgetWithText(FilledButton, 'Atualizar venda');
+      expect(_buttonBackground(tester, save), recordsBlue);
       expect(
         tester.widget<TextField>(find.byType(TextField).at(0)).controller?.text,
         'Bermuda',
       );
+      final calendarIcon = find.byIcon(Icons.calendar_month_outlined);
+      final date = find.ancestor(
+        of: calendarIcon,
+        matching: find.byType(FilledButton),
+      );
+      expect(_buttonBackground(tester, date), recordsBlueSurface);
+      expect(
+        tester.widget<FilledButton>(date).style!.foregroundColor!.resolve({}),
+        recordsInk,
+      );
+      expect(IconTheme.of(tester.element(calendarIcon)).color, recordsBlue);
+      await tester.tap(date);
+      await tester.pumpAndSettle();
+      expect(find.text('Selecionar data'), findsOneWidget);
+      await tester.tap(find.text('Cancelar'));
+      await tester.pumpAndSettle();
       await tester.tap(find.byTooltip('Fechar formulário'));
       await tester.pumpAndSettle();
 
@@ -290,6 +345,54 @@ void main() {
   );
 }
 
+Color? _buttonBackground(WidgetTester tester, Finder button) => tester
+    .widget<Material>(
+      find.descendant(of: button, matching: find.byType(Material)).first,
+    )
+    .color;
+
+void _expectSaleFormColors(
+  WidgetTester tester, {
+  required String title,
+  required String employee,
+  required String employeeColor,
+  required String method,
+}) {
+  expect(tester.widget<Text>(find.text(title)).style?.color, recordsBlue);
+  final name = find.text(employee);
+  expect(
+    tester.widget<Text>(name).style?.color,
+    employeeAccent(employeeColor, surface: recordsBlueSurface),
+  );
+  final employeeBlock = find.ancestor(
+    of: name,
+    matching: find.byType(Container),
+  );
+  expect(
+    tester.widget<Container>(employeeBlock.first).color,
+    recordsBlueSurface,
+  );
+  final amount = find.byWidgetPredicate(
+    (widget) =>
+        widget is TextField &&
+        widget.decoration?.labelText == 'Valor total da venda',
+  );
+  final decoration = tester.widget<TextField>(amount).decoration;
+  expect(decoration?.fillColor, recordsBlueSurface);
+  expect(decoration?.prefixStyle?.color, recordsBlue);
+  final editableAmount = tester.widget<EditableText>(
+    find.descendant(of: amount, matching: find.byType(EditableText)),
+  );
+  expect(editableAmount.cursorColor, recordsBlue);
+  final chip = tester.widget<ChoiceChip>(
+    find.widgetWithText(ChoiceChip, method),
+  );
+  expect(chip.selected, isTrue);
+  expect(chip.selectedColor, recordsBlueSurface);
+  expect(chip.labelStyle?.color, recordsInk);
+  expect(chip.checkmarkColor, recordsBlue);
+}
+
 Finder _greeting(String name) => find.byWidgetPredicate(
   (widget) => widget is Text && widget.textSpan?.toPlainText() == 'Olá, $name',
 );
@@ -302,7 +405,7 @@ void _expectBlueDateButton(WidgetTester tester) {
     ),
   );
   final button = tester.widget<Material>(frame.first);
-  expect(button.color, const Color(0xFFEFF6FF));
+  expect(button.color, recordsBlueSurface);
   expect((button.shape! as RoundedRectangleBorder).side.color, recordsBlue);
   expect(
     tester.widget<Icon>(find.byIcon(Icons.calendar_month_outlined)).color,

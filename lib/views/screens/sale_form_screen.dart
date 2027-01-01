@@ -192,12 +192,29 @@ class _SaleFormScreenState extends State<SaleFormScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final formTheme = theme.copyWith(
+      colorScheme: theme.colorScheme.copyWith(
+        primary: recordsBlue,
+        onPrimary: Colors.white,
+        primaryContainer: recordsBlueSurface,
+        onPrimaryContainer: recordsInk,
+      ),
+      textSelectionTheme: theme.textSelectionTheme.copyWith(
+        cursorColor: recordsBlue,
+        selectionColor: recordsBlue.withValues(alpha: 0.4),
+        selectionHandleColor: recordsBlue,
+      ),
+    );
+    return Theme(data: formTheme, child: _buildForm(formTheme));
+  }
+
+  Widget _buildForm(ThemeData theme) {
+    final colors = theme.colorScheme;
     final original = _original;
     final employee = _editing
         ? widget.employees[original?.employeeId]
         : widget.employee;
-    final accent = employeeAccent(employee?.color);
-    final tint = Color.lerp(Colors.white, accent, 0.07)!;
     final methods = [
       for (final method in widget.methods)
         if (method.active || method.id == original?.paymentMethodId) method,
@@ -237,8 +254,10 @@ class _SaleFormScreenState extends State<SaleFormScreen> {
                 Expanded(
                   child: Text(
                     _editing ? 'Editar venda' : 'Nova venda',
-                    style: Theme.of(context).textTheme.headlineMedium
-                        ?.copyWith(fontWeight: FontWeight.w800, color: accent),
+                    style: theme.textTheme.headlineMedium?.copyWith(
+                      fontWeight: FontWeight.w800,
+                      color: colors.primary,
+                    ),
                   ),
                 ),
                 IconButton(
@@ -265,11 +284,9 @@ class _SaleFormScreenState extends State<SaleFormScreen> {
                 _label('Data da venda'),
                 FilledButton.tonalIcon(
                   style: FilledButton.styleFrom(
-                    backgroundColor: tint,
-                    foregroundColor: employeeAccent(
-                      employee?.color,
-                      surface: tint,
-                    ),
+                    backgroundColor: colors.primaryContainer,
+                    foregroundColor: colors.onPrimaryContainer,
+                    iconColor: colors.primary,
                     alignment: AlignmentDirectional.centerStart,
                   ),
                   onPressed: _saving ? null : _chooseDate,
@@ -284,7 +301,7 @@ class _SaleFormScreenState extends State<SaleFormScreen> {
               ],
               const SizedBox(height: 8),
               Container(
-                color: tint,
+                color: colors.primaryContainer,
                 padding: const EdgeInsets.all(12),
                 child: Row(
                   children: [
@@ -296,10 +313,12 @@ class _SaleFormScreenState extends State<SaleFormScreen> {
                           Text(
                             employee?.name ?? 'Funcionário indisponível',
                             style: TextStyle(
-                              color: employeeAccent(
-                                employee?.color,
-                                surface: tint,
-                              ),
+                              color: employee == null
+                                  ? colors.onSurface
+                                  : employeeAccent(
+                                      employee.color,
+                                      surface: colors.primaryContainer,
+                                    ),
                               fontWeight: FontWeight.w700,
                             ),
                           ),
@@ -342,7 +361,7 @@ class _SaleFormScreenState extends State<SaleFormScreen> {
                       child: Text(
                         '$_quantity',
                         textAlign: TextAlign.center,
-                        style: Theme.of(context).textTheme.titleLarge,
+                        style: theme.textTheme.titleLarge,
                       ),
                     ),
                   ),
@@ -365,11 +384,11 @@ class _SaleFormScreenState extends State<SaleFormScreen> {
                 decoration: _input('Valor total da venda', '0,00').copyWith(
                   prefixText: 'R\$ ',
                   prefixStyle: TextStyle(
-                    color: accent,
+                    color: colors.primary,
                     fontWeight: FontWeight.w700,
                   ),
                   filled: true,
-                  fillColor: tint,
+                  fillColor: colors.primaryContainer,
                   errorText:
                       _amount.text.isNotEmpty &&
                           parseSaleAmount(_amount.text) == null
@@ -386,23 +405,7 @@ class _SaleFormScreenState extends State<SaleFormScreen> {
                   spacing: 8,
                   runSpacing: 8,
                   children: [
-                    for (final method in methods)
-                      ChoiceChip(
-                        label: Text(method.name),
-                        selected: _method == method.id,
-                        selectedColor: tint,
-                        labelStyle: TextStyle(
-                          color: _method == method.id
-                              ? employeeAccent(employee?.color, surface: tint)
-                              : recordsInk,
-                        ),
-                        onSelected:
-                            !_saving &&
-                                (method.active ||
-                                    method.id == original?.paymentMethodId)
-                            ? (_) => setState(() => _method = method.id)
-                            : null,
-                      ),
+                    for (final method in methods) _paymentChip(method, colors),
                   ],
                 ),
               _label('Observação (opcional)'),
@@ -420,15 +423,12 @@ class _SaleFormScreenState extends State<SaleFormScreen> {
                 const SizedBox(height: 10),
                 Text(
                   saleProblemMessage(problem),
-                  style: TextStyle(color: Theme.of(context).colorScheme.error),
+                  style: TextStyle(color: colors.error),
                 ),
               ],
               const SizedBox(height: 14),
               FilledButton.icon(
-                style: FilledButton.styleFrom(
-                  backgroundColor: recordsInk,
-                  minimumSize: const Size(0, 48),
-                ),
+                style: FilledButton.styleFrom(minimumSize: const Size(0, 48)),
                 onPressed: valid && !_saving ? _submit : null,
                 icon: _saving
                     ? const SizedBox.square(
@@ -442,6 +442,21 @@ class _SaleFormScreenState extends State<SaleFormScreen> {
           ],
         ),
       ),
+    );
+  }
+
+  Widget _paymentChip(PaymentMethodRecord method, ColorScheme colors) {
+    final selected = _method == method.id;
+    final enabled =
+        !_saving && (method.active || method.id == _original?.paymentMethodId);
+    final foreground = enabled && selected ? colors.onPrimaryContainer : null;
+    return ChoiceChip(
+      label: Text(method.name),
+      selected: selected,
+      selectedColor: enabled ? colors.primaryContainer : null,
+      labelStyle: foreground == null ? null : TextStyle(color: foreground),
+      checkmarkColor: enabled && selected ? colors.primary : null,
+      onSelected: enabled ? (_) => setState(() => _method = method.id) : null,
     );
   }
 

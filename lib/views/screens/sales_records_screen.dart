@@ -474,7 +474,7 @@ class _DateButton extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Material(
-      color: const Color(0xFFEFF6FF),
+      color: recordsBlueSurface,
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(14),
         side: const BorderSide(color: recordsBlue),
@@ -667,9 +667,7 @@ class _NavigationItem extends StatelessWidget {
           onTap: onTap,
           child: DecoratedBox(
             decoration: BoxDecoration(
-              color: selected && !primary
-                  ? const Color(0xFFEFF6FF)
-                  : Colors.white,
+              color: selected && !primary ? recordsBlueSurface : Colors.white,
               borderRadius: BorderRadius.circular(10),
             ),
             child: Padding(

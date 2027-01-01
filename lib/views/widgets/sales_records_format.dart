@@ -2,6 +2,7 @@ import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 
 const recordsBlue = Color(0xFF2563EB);
+const recordsBlueSurface = Color(0xFFEFF6FF);
 const recordsInk = Color(0xFF20252B);
 
 final _groupedDigits = NumberFormat.decimalPattern('pt_BR');
