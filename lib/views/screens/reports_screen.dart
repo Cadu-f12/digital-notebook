@@ -53,6 +53,7 @@ class ReportsScreen extends StatelessWidget {
               selected: state.employeeId,
               onChanged: cubit.selectEmployee,
               allowAll: true,
+              surface: recordsNeutralSurface,
             ),
             const SizedBox(height: 12),
           ],
@@ -142,7 +143,7 @@ class _PeriodControls extends StatelessWidget {
         Row(
           children: [
             IconButton(
-              color: recordsBlue,
+              style: IconButton.styleFrom(foregroundColor: recordsSecondaryInk),
               tooltip: '${reportPeriodLabel(period)} anterior',
               onPressed: period.step(start, -1).year < ReportPeriod.firstYear
                   ? null
@@ -151,6 +152,10 @@ class _PeriodControls extends StatelessWidget {
             ),
             Expanded(
               child: TextButton(
+                style: TextButton.styleFrom(
+                  foregroundColor: recordsInk,
+                  iconColor: recordsSecondaryInk,
+                ),
                 onPressed: () async {
                   final chosen = await showReportPeriodDialog(
                     context,
@@ -172,7 +177,7 @@ class _PeriodControls extends StatelessWidget {
               ),
             ),
             IconButton(
-              color: recordsBlue,
+              style: IconButton.styleFrom(foregroundColor: recordsSecondaryInk),
               tooltip: 'Próximo ${reportPeriodLabel(period).toLowerCase()}',
               onPressed: period.step(start, 1).year > ReportPeriod.lastYear
                   ? null
@@ -287,10 +292,10 @@ class _ReportResults extends StatelessWidget {
                   stopIndicatorRadius: 0,
                   trackGap: 0,
                   borderRadius: BorderRadius.circular(4),
-                  backgroundColor: recordsBlueSurface,
+                  backgroundColor: recordsNeutralSurface,
                   color: employeeAccent(
                     row.employee?.color,
-                    surface: recordsBlueSurface,
+                    surface: recordsNeutralSurface,
                   ),
                   semanticsLabel: 'Participação nas vendas',
                   semanticsValue: '${(row.share * 100).round()}%',
@@ -313,13 +318,14 @@ class _PaymentCard extends StatelessWidget {
     final title = Theme.of(context).textTheme.titleMedium;
     final fee = payment.fee;
     return ReportCard(
+      surface: recordsNeutralSurface,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text(payment.method?.name ?? 'Método indisponível', style: title),
           const SizedBox(height: 8),
           const Text('Valor bruto'),
-          ReportMetric(amount: payment.gross),
+          ReportMetric(amount: payment.gross, color: recordsInk),
           if (fee != null) ...[
             const Divider(),
             Text(
@@ -328,7 +334,7 @@ class _PaymentCard extends StatelessWidget {
             Text('− ${formatBrlCents(fee)}'),
             const SizedBox(height: 6),
             const Text('Valor líquido'),
-            ReportMetric(amount: payment.net!),
+            ReportMetric(amount: payment.net!, color: recordsInk),
           ] else if (payment.hasUnavailableFee) ...[
             const Divider(),
             const Text('Taxa indisponível'),

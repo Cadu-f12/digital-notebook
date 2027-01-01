@@ -3,6 +3,8 @@ import 'package:material_ui/material_ui.dart';
 const recordsBlue = Color(0xFF2563EB);
 const recordsBlueSurface = Color(0xFFEFF6FF);
 const recordsInk = Color(0xFF20252B);
+const recordsSecondaryInk = Color(0xFF4C5660);
+const recordsNeutralSurface = Color(0xFFF2F5F7);
 
 final _thousands = RegExp(r'\B(?=(\d{3})+(?!\d))');
 

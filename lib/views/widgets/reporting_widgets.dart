@@ -34,15 +34,21 @@ class ReportingTheme extends StatelessWidget {
 }
 
 class ReportCard extends StatelessWidget {
-  const ReportCard({super.key, this.outlined = false, required this.child});
+  const ReportCard({
+    super.key,
+    this.outlined = false,
+    this.surface = recordsBlueSurface,
+    required this.child,
+  });
 
   final bool outlined;
+  final Color surface;
   final Widget child;
 
   @override
   Widget build(BuildContext context) => Container(
     decoration: BoxDecoration(
-      color: recordsBlueSurface,
+      color: surface,
       border: outlined ? Border.all(color: recordsBlue) : null,
       borderRadius: BorderRadius.circular(14),
     ),
@@ -78,17 +84,20 @@ class ReportEmployeeSelector extends StatelessWidget {
     required this.selected,
     required this.onChanged,
     this.allowAll = false,
+    this.surface = recordsBlueSurface,
   });
 
   final List<EmployeeRecord> employees;
   final String? selected;
   final ValueChanged<String?> onChanged;
   final bool allowAll;
+  final Color surface;
 
   @override
   Widget build(BuildContext context) {
     final known = employees.any((employee) => employee.id == selected);
     return ReportCard(
+      surface: surface,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
@@ -126,7 +135,7 @@ class ReportEmployeeSelector extends StatelessWidget {
                     padding: const EdgeInsets.symmetric(vertical: 10),
                     child: ReportEmployeeName(
                       employee: employee,
-                      surface: recordsBlueSurface,
+                      surface: surface,
                     ),
                   ),
                 ),
@@ -176,10 +185,16 @@ class ReportLoadStatus extends StatelessWidget {
 }
 
 class ReportMetric extends StatelessWidget {
-  const ReportMetric({super.key, required this.amount, this.prominent = false});
+  const ReportMetric({
+    super.key,
+    required this.amount,
+    this.prominent = false,
+    this.color = recordsBlue,
+  });
 
   final BigInt amount;
   final bool prominent;
+  final Color color;
 
   @override
   Widget build(BuildContext context) {
@@ -187,7 +202,7 @@ class ReportMetric extends StatelessWidget {
     return Text(
       formatBrlCents(amount),
       style: (prominent ? theme.headlineMedium : theme.titleMedium)?.copyWith(
-        color: recordsBlue,
+        color: color,
         fontWeight: FontWeight.w800,
       ),
     );

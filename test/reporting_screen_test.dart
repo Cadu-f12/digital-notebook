@@ -5,6 +5,7 @@ import 'package:digital_notebook/services/reporting_service.dart';
 import 'package:digital_notebook/services/sale_mutation_service.dart';
 import 'package:digital_notebook/services/sales_records_service.dart';
 import 'package:digital_notebook/services/store_calendar.dart';
+import 'package:digital_notebook/views/cubits/controllers/reporting_cubit.dart';
 import 'package:digital_notebook/views/cubits/controllers/sale_actions_cubit.dart';
 import 'package:digital_notebook/views/cubits/controllers/sales_records_cubit.dart';
 import 'package:digital_notebook/views/screens/commission_screen.dart';
@@ -22,26 +23,89 @@ import 'support/sales_records_fixtures.dart';
 
 void main() {
   testWidgets(
-    'Reports show live fees and preserve the blue palette and filters',
+    'Reports use neutral detail colors and preserve blue accents and filters',
     (tester) async {
       final firestore = await _pumpApp(tester);
       await tester.tap(find.byIcon(Icons.bar_chart));
       await tester.pumpAndSettle();
 
-      expect(find.text(r'R$ 30,00'), findsOneWidget);
+      final date = find.widgetWithText(TextButton, '30/12/2026');
+      expect(
+        DefaultTextStyle.of(tester.element(find.text('30/12/2026')))
+            .style
+            .color,
+        recordsInk,
+      );
+      for (final arrow in [
+        find.descendant(
+          of: date,
+          matching: find.byIcon(Icons.keyboard_arrow_down),
+        ),
+        find.descendant(
+          of: find.byTooltip('Dia anterior'),
+          matching: find.byIcon(Icons.chevron_left),
+        ),
+        find.descendant(
+          of: find.byTooltip('Próximo dia'),
+          matching: find.byIcon(Icons.chevron_right),
+        ),
+      ]) {
+        expect(IconTheme.of(tester.element(arrow)).color, recordsSecondaryInk);
+      }
+      final selectedPeriod = find.widgetWithText(ChoiceChip, 'Dia');
+      expect(
+        tester.widget<ChoiceChip>(selectedPeriod).checkmarkColor,
+        recordsBlue,
+      );
+
+      final totalCard = _reportCard('Total vendido (bruto)');
+      expect(tester.widget<ReportCard>(totalCard).surface, recordsBlueSurface);
+      expect(tester.widget<ReportCard>(totalCard).outlined, isTrue);
+      expect(
+        tester.widget<Text>(find.text(r'R$ 30,00')).style?.color,
+        recordsBlue,
+      );
+      for (final method in ['Cartão', 'Dinheiro']) {
+        expect(
+          tester.widget<ReportCard>(_reportCard(method)).surface,
+          recordsNeutralSurface,
+        );
+      }
+      final cardGross = find.descendant(
+        of: _reportCard('Cartão'),
+        matching: find.text(r'R$ 10,00'),
+      );
+      expect(tester.widget<Text>(cardGross).style?.color, recordsInk);
       expect(find.text('Taxa (4%)'), findsOneWidget);
       expect(find.text(r'− R$ 0,40'), findsOneWidget);
-      expect(find.text(r'R$ 9,60'), findsOneWidget);
+      expect(
+        tester.widget<Text>(find.text(r'R$ 9,60')).style?.color,
+        recordsInk,
+      );
       expect(find.text('Valor líquido'), findsOneWidget);
       expect(find.text('Ana Lima'), findsOneWidget);
+      final employeeCard = find.descendant(
+        of: find.byType(ReportEmployeeSelector),
+        matching: find.byType(ReportCard),
+      );
+      expect(
+        tester.widget<ReportCard>(employeeCard).surface,
+        recordsNeutralSurface,
+      );
       final bars = find.byType(LinearProgressIndicator);
+      expect(
+        tester
+            .widgetList<LinearProgressIndicator>(bars)
+            .map((bar) => bar.backgroundColor),
+        everyElement(recordsNeutralSurface),
+      );
       expect(
         tester
             .widgetList<LinearProgressIndicator>(bars)
             .map((bar) => bar.color),
         containsAll([
-          employeeAccent('#006600', surface: recordsBlueSurface),
-          employeeAccent('#DC2626', surface: recordsBlueSurface),
+          employeeAccent('#006600', surface: recordsNeutralSurface),
+          employeeAccent('#DC2626', surface: recordsNeutralSurface),
         ]),
       );
 
@@ -59,7 +123,7 @@ void main() {
       );
       expect(
         tester.widget<Text>(employee).style?.color,
-        employeeAccent('#DC2626', surface: recordsBlueSurface),
+        employeeAccent('#DC2626', surface: recordsNeutralSurface),
       );
       await tester.tap(find.text('Mês'));
       await tester.pumpAndSettle();
@@ -135,6 +199,22 @@ void main() {
     await tester.tap(find.text('Cancelar'));
     await tester.pumpAndSettle();
     expect(find.text('2026'), findsOneWidget);
+
+    tester
+        .element(find.byType(ReportsScreen))
+        .read<ReportingCubit>()
+        .selectDate(DateTime.utc(1));
+    await tester.pumpAndSettle();
+    final previous = find.widgetWithIcon(IconButton, Icons.chevron_left);
+    expect(tester.widget<IconButton>(previous).onPressed, isNull);
+    final previousArrow = find.descendant(
+      of: previous,
+      matching: find.byIcon(Icons.chevron_left),
+    );
+    expect(
+      IconTheme.of(tester.element(previousArrow)).color,
+      isNot(recordsSecondaryInk),
+    );
     expect(tester.takeException(), isNull);
   });
 
@@ -147,12 +227,29 @@ void main() {
       await _chooseEmployee(tester, 'Ana Lima');
       final button = find.text('Calcular comissão e diárias');
       await _reveal(tester, button, ReportsScreen);
+      final action = find.ancestor(
+        of: button,
+        matching: find.byType(FilledButton),
+      );
+      final buttonMaterial = find.descendant(
+        of: action,
+        matching: find.byType(Material),
+      );
+      expect(tester.widget<Material>(buttonMaterial.first).color, recordsBlue);
       await tester.tap(button);
       await tester.pumpAndSettle();
 
       expect(find.byType(CommissionScreen), findsOneWidget);
       expect(find.byIcon(Icons.bar_chart), findsNothing);
       expect(find.text('Ana Lima'), findsWidgets);
+      final employeeCard = find.descendant(
+        of: find.byType(ReportEmployeeSelector),
+        matching: find.byType(ReportCard),
+      );
+      expect(
+        tester.widget<ReportCard>(employeeCard).surface,
+        recordsBlueSurface,
+      );
       await tester.tap(find.text('30'));
       await tester.pumpAndSettle();
       await tester.tap(find.byTooltip('Próximo mês'));
@@ -182,7 +279,10 @@ void main() {
       FocusManager.instance.primaryFocus?.unfocus();
       await _reveal(tester, find.text(r'R$ 50,20'), CommissionScreen);
       expect(find.text('Total parcial'), findsNothing);
-      expect(find.text(r'R$ 50,20'), findsOneWidget);
+      expect(
+        tester.widget<Text>(find.text(r'R$ 50,20')).style?.color,
+        recordsBlue,
+      );
       expect(find.text('Diária padrão'), findsNothing);
       await tester.tap(find.byType(BackButton));
       await tester.pumpAndSettle();
@@ -192,6 +292,9 @@ void main() {
     },
   );
 }
+
+Finder _reportCard(String label) =>
+    find.ancestor(of: find.text(label), matching: find.byType(ReportCard));
 
 Finder _dailyField(String date) => find.byWidgetPredicate(
   (widget) =>

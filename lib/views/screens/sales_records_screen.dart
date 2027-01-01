@@ -26,7 +26,6 @@ import 'sale_form_screen.dart';
 const _headerContentInset = 12.0;
 const _headerLeadingSize = 24.0;
 const _headerLeadingGap = 10.0;
-const _headerSecondaryInk = Color(0xFF4C5660);
 
 class SalesRecordsScreen extends StatefulWidget {
   const SalesRecordsScreen({
@@ -486,7 +485,7 @@ class _EmployeeGreeting extends StatelessWidget {
     const fontSize = 14.0;
     const lineHeight = 1.4;
     const style = TextStyle(
-      color: _headerSecondaryInk,
+      color: recordsSecondaryInk,
       fontSize: fontSize,
       fontWeight: FontWeight.w400,
       height: lineHeight,
@@ -580,7 +579,7 @@ class _DateButton extends StatelessWidget {
                       const SizedBox(height: 2),
                       const Text(
                         'Alterar data',
-                        style: TextStyle(color: _headerSecondaryInk),
+                        style: TextStyle(color: recordsSecondaryInk),
                       ),
                     ],
                   ),
@@ -636,7 +635,7 @@ class _RecordsBanner extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return ColoredBox(
-      color: const Color(0xFFF2F5F7),
+      color: recordsNeutralSurface,
       child: Padding(
         padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 5),
         child: Wrap(
